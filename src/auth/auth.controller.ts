@@ -43,9 +43,9 @@ export class AuthController {
 
   @Post('register')
   async register(@Body() body: RegisterDto) {
-    const { fullname, email, password } = body;
+    const { fullname, email, password, role } = body;
 
-    return this.authService.registerLocal(fullname, email, password);
+    return this.authService.registerLocal(fullname, email, password, role);
   }
 
   @Get('verify-email')

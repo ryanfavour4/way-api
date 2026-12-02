@@ -59,6 +59,12 @@ export class UploadsService {
 
       return await this.uploadRepo.save(newUpload);
     } catch (dbError) {
+      // If DB save fails, attempt to delete the file we just wrote to avoid orphaned files
+      try {
+        await LocalStorageEngine.deleteFile(relativeUrl);
+      } catch (cleanupError) {
+        this.logger.error('Failed to clean up file after DB error', cleanupError);
+      }
       console.error(dbError);
       throw new InternalServerErrorException(
         'Failed to save upload metadata to database',

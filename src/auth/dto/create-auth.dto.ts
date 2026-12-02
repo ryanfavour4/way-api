@@ -1,4 +1,5 @@
-import { IsString, IsEmail, IsOptional } from 'class-validator';
+import { IsString, IsEmail, IsOptional, IsEnum } from 'class-validator';
+import { UserRole } from 'src/users/entities/users.entity';
 
 export class GoogleProfileDto {
   id!: string;
@@ -18,6 +19,10 @@ export class RegisterDto {
   @IsString()
   @IsEmail()
   email!: string;
+
+  @IsOptional()
+  @IsEnum(UserRole)
+  role?: UserRole;
 }
 
 export class LoginDto {

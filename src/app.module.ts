@@ -13,13 +13,17 @@ import { CategoriesModule } from './categories/categories.module';
 import { StoreSubscriptionModule } from './store_subscription/store_subscription.module';
 import { UploadsModule } from './uploads/uploads.module';
 import { NewsletterModule } from './newsletter/newsletter.module';
+import { ProductsModule } from './products/products.module';
 
 @Module({
   imports: [
     ConfigModule.forRoot({
       isGlobal: true,
     }),
-    TypeOrmModule.forRoot(dataSourceOption),
+    TypeOrmModule.forRoot({
+      ...dataSourceOption,
+      autoLoadEntities: true,
+    }),
     AuthModule,
     UsersModule,
     MailingModule,
@@ -29,6 +33,7 @@ import { NewsletterModule } from './newsletter/newsletter.module';
     StoreSubscriptionModule,
     UploadsModule,
     NewsletterModule,
+    ProductsModule,
   ],
   controllers: [AppController],
   providers: [AppService],

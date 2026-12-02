@@ -5,7 +5,7 @@ import {
   Logger,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
-import { AuthProvider, User } from 'src/users/entities/users.entity';
+import { AuthProvider, User, UserRole } from 'src/users/entities/users.entity';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import {
@@ -153,7 +153,20 @@ export class AuthService {
     });
   }
 
-  async registerLocal(fullname: string, email: string, password: string) {
+  async registerLocal(
+    fullname: string,
+    email: string,
+    password: string,
+    role?: UserRole,
+  ) {
+    let assignedRole = UserRole.USER;
+    if (role) {
+      if (role === UserRole.ADMIN || role === UserRole.ADMIN_STAFF) {
+        throw new BadRequestException('Cannot register with administrative role');
+      }
+      assignedRole = role;
+    }
+
     const existingUser = await this.userRepo.findOne({ where: { email } });
     if (existingUser) throw new BadRequestException('Email already in use');
 
@@ -175,6 +188,7 @@ export class AuthService {
       verification_token,
       provider: AuthProvider.LOCAL,
       email_verified: false,
+      role: assignedRole,
     });
 
     await this.userRepo.save(user);

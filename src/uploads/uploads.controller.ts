@@ -31,8 +31,26 @@ export class UploadsController {
     @Body('type') type: string,
     @Req() req: { user: User },
   ) {
+    // ---- Validation ----
     if (!files || files.length === 0) {
       throw new BadRequestException('No files uploaded');
+    }
+
+    const MAX_SIZE = 5 * 1024 * 1024; // 5 MiB
+    const allowedMimes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+    const allowedExts = ['.jpeg', '.jpg', '.png', '.webp'];
+
+    for (const file of files) {
+      if (file.size > MAX_SIZE) {
+        throw new BadRequestException(`File ${file.originalname} exceeds maximum size of 5 MiB`);
+      }
+      if (!allowedMimes.includes(file.mimetype)) {
+        throw new BadRequestException(`File ${file.originalname} has unsupported MIME type ${file.mimetype}`);
+      }
+      const ext = (file.originalname.match(/\.[^\.]+$/) || [''])[0].toLowerCase();
+      if (!allowedExts.includes(ext)) {
+        throw new BadRequestException(`File ${file.originalname} has unsupported extension ${ext}`);
+      }
     }
 
     if (type && !allowedPaths.includes(type)) {
@@ -50,6 +68,7 @@ export class UploadsController {
 
     return Promise.all(uploadPromises);
   }
+
 
   // make the endpoint to get all the uploaded files and also files by id
   @Get()

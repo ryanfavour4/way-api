@@ -1,4 +1,5 @@
 import { Category } from 'src/categories/entities/category.entity';
+import { Product } from 'src/products/entities/product.entity';
 import { Upload } from 'src/uploads/entities/upload.entity';
 import { User } from 'src/users/entities/users.entity';
 import {
@@ -9,6 +10,7 @@ import {
   UpdateDateColumn,
   DeleteDateColumn,
   ManyToOne,
+  OneToMany,
   JoinColumn,
   Index,
 } from 'typeorm';
@@ -203,4 +205,9 @@ export class Store {
 
   @DeleteDateColumn({ type: 'timestamp', nullable: true })
   deleted_at?: Date;
+
+  // ---- Reverse relationships -----------------------------------------------
+
+  @OneToMany(() => Product, (product) => product.store)
+  products?: Product[];
 }
