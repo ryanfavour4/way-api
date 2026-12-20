@@ -15,6 +15,7 @@ import { LocalStorageEngine } from './local-storage.engine';
 import { SERVER_BASEURL } from 'src/env';
 import { User, UserRole } from 'src/users/entities/users.entity';
 import { Store } from 'src/stores/entities/store.entity';
+import { Product } from 'src/products/entities/product.entity';
 
 @Injectable()
 export class UploadsService {
@@ -25,6 +26,8 @@ export class UploadsService {
     private readonly storeRepo: Repository<Store>,
     @InjectRepository(User)
     private readonly userRepo: Repository<User>,
+    @InjectRepository(Product)
+    private readonly productRepo: Repository<Product>,
   ) {}
   private readonly logger = new Logger(UploadsService.name);
 
@@ -176,9 +179,14 @@ export class UploadsService {
       ],
     });
 
-    if (otherUsersCount > 0 || otherStoresCount > 0) {
+    // Check if any product references this upload as its image
+    const productsCount = await this.productRepo.count({
+      where: { image_id: upload.id },
+    });
+
+    if (otherUsersCount > 0 || otherStoresCount > 0 || productsCount > 0) {
       throw new ConflictException(
-        `Cannot delete upload: this asset is currently in use by ${otherUsersCount} other user(s) and ${otherStoresCount} other store(s). Reassign or remove references before deleting.`,
+        `Cannot delete upload: this asset is currently in use by ${otherUsersCount} other user(s), ${otherStoresCount} other store(s), and ${productsCount} product(s). Reassign or remove references before deleting.`,
       );
     }
 

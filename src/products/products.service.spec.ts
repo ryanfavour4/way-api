@@ -16,6 +16,7 @@ import { Category } from 'src/categories/entities/category.entity';
 import { Upload } from 'src/uploads/entities/upload.entity';
 import { User, UserRole } from 'src/users/entities/users.entity';
 import { CreateProductDto } from './dto/create-product.dto';
+import { UpdateProductDto } from './dto/update-product.dto';
 
 jest.mock('nestjs-paginate', () => ({
   ...jest.requireActual('nestjs-paginate'),
@@ -186,6 +187,33 @@ describe('ProductsService', () => {
       const errors = validateSync(dto);
       expect(errors).toHaveLength(0);
     });
+
+    it('should reject non-finite, non-string/number, and overflowing prices in CreateProductDto and validate partial UpdateProductDto', () => {
+      for (const invalidPrice of [
+        Infinity,
+        NaN,
+        {} as unknown as string,
+        '100000000.00',
+      ]) {
+        const dto = Object.assign(new CreateProductDto(), {
+          name: 'Valid Name',
+          price: invalidPrice,
+        });
+        expect(validateSync(dto).map((e) => e.property)).toContain('price');
+      }
+
+      const validPartial = Object.assign(new UpdateProductDto(), {
+        price: '99999999.99',
+      });
+      expect(validateSync(validPartial)).toHaveLength(0);
+
+      const invalidPartial = Object.assign(new UpdateProductDto(), {
+        price: '-1.00',
+      });
+      expect(validateSync(invalidPartial).map((e) => e.property)).toContain(
+        'price',
+      );
+    });
   });
 
   describe('create', () => {
@@ -255,13 +283,65 @@ describe('ProductsService', () => {
       expect(productRepo.save).not.toHaveBeenCalled();
     });
 
-    it('should reject non-merchant customer role at service level', async () => {
+    it('should reject non-merchant customer role, unauthenticated user, and invalid storeId at service level', async () => {
       await expect(
         service.create(1, customerUser, {
           name: 'Customer Product',
           price: '10.00',
         }),
       ).rejects.toThrow(ForbiddenException);
+
+      await expect(
+        service.create(1, undefined as unknown as User, {
+          name: 'Unauthenticated Product',
+          price: '10.00',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+
+      await expect(
+        service.create(0, merchantOwner, {
+          name: 'Invalid Store Product',
+          price: '10.00',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.update(1, 100, customerUser, { name: 'Customer Edit' }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    it('should reject name > 150 chars, non-string description, and non-boolean isAvailable on create', async () => {
+      (storeRepo.findOne as jest.Mock).mockResolvedValue(ownerStore);
+
+      await expect(
+        service.create(1, merchantOwner, {
+          name: 'a'.repeat(151),
+          price: '10.00',
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.create(1, merchantOwner, {
+          name: 'Valid Name',
+          price: '10.00',
+          description: 123 as unknown as string,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      await expect(
+        service.create(1, merchantOwner, {
+          name: 'Valid Name',
+          price: '10.00',
+          isAvailable: 'false' as unknown as boolean,
+        }),
+      ).rejects.toThrow(BadRequestException);
+
+      const unavailable = await service.create(1, merchantOwner, {
+        name: 'Draft Product',
+        price: '10.00',
+        isAvailable: false,
+      });
+      expect(unavailable.isAvailable).toBe(false);
     });
 
     it('should throw NotFoundException if store does not exist', async () => {
@@ -485,6 +565,28 @@ describe('ProductsService', () => {
           isAvailable: 'true' as unknown as boolean,
         }),
       ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.update(1, 100, merchantOwner, {
+          description: 12345 as unknown as string,
+        }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.update(1, 0, merchantOwner, { name: 'Invalid ID' }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.remove(1, 0, merchantOwner),
+      ).rejects.toThrow(BadRequestException);
+
+      (categoryRepo.findOne as jest.Mock).mockResolvedValue({
+        id: 8,
+        name: 'Accessories',
+      } as Category);
+      const updatedFields = await service.update(1, 100, merchantOwner, {
+        description: 'Updated description',
+        categoryId: 8,
+      });
+      expect(updatedFields.description).toBe('Updated description');
+      expect(updatedFields.category_id).toBe(8);
     });
   });
 
@@ -639,6 +741,40 @@ describe('ProductsService', () => {
       await expect(service.findByStore(-1)).rejects.toThrow(BadRequestException);
     });
 
+    it('should reject invalid storeId and categoryId query filters with BadRequestException', async () => {
+      const qb = createMockQueryBuilder([existingProduct], 1);
+      (productRepo.createQueryBuilder as jest.Mock).mockReturnValue(qb);
+
+      const invalidValues = ['abc', '0', '-2', '1.5', '', '$eq:0', '$in:1,abc'];
+      for (const badVal of invalidValues) {
+        await expect(
+          service.findAll({ path: 'products', filter: { storeId: badVal } }),
+        ).rejects.toThrow(BadRequestException);
+        await expect(
+          service.findAll({ path: 'products', filter: { store_id: badVal } }),
+        ).rejects.toThrow(BadRequestException);
+        await expect(
+          service.findAll({ path: 'products', filter: { categoryId: badVal } }),
+        ).rejects.toThrow(BadRequestException);
+        await expect(
+          service.findAll({ path: 'products', filter: { category_id: badVal } }),
+        ).rejects.toThrow(BadRequestException);
+      }
+
+      // Valid $in operator should be accepted
+      await service.findAll({
+        path: 'products',
+        filter: { category_id: '$in:1,5' },
+      });
+      expect(paginate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: { category_id: '$in:1,5' },
+        }),
+        qb,
+        PRODUCT_PAGINATION_CONFIG,
+      );
+    });
+
     it('should not expose unavailable products when isAvailable=false is queried publicly', async () => {
       const qb = createMockQueryBuilder([], 0);
       (productRepo.createQueryBuilder as jest.Mock).mockReturnValue(qb);
@@ -652,6 +788,58 @@ describe('ProductsService', () => {
       expect(qb.andWhere).toHaveBeenCalledWith(
         'product.isAvailable = :filterAvailable',
         { filterAvailable: false },
+      );
+    });
+
+    it('should map filter.storeId, filter.categoryId, filter.inStock and filter.isAvailable aliases safely', async () => {
+      const qb = createMockQueryBuilder([existingProduct], 1);
+      (productRepo.createQueryBuilder as jest.Mock).mockReturnValue(qb);
+
+      await service.findAll({
+        path: 'products',
+        filter: {
+          storeId: '$eq:1',
+          categoryId: '$eq:5',
+          inStock: '$eq:true',
+          isAvailable: '$eq:true',
+        },
+      });
+
+      expect(qb.andWhere).toHaveBeenCalledWith('product.stock > 0');
+      expect(paginate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: {
+            store_id: '$eq:1',
+            category_id: '$eq:5',
+          },
+        }),
+        qb,
+        PRODUCT_PAGINATION_CONFIG,
+      );
+
+      (storeRepo.findOne as jest.Mock).mockResolvedValue(ownerStore);
+      const storeQb = createMockQueryBuilder([existingProduct], 1);
+      (productRepo.createQueryBuilder as jest.Mock).mockReturnValue(storeQb);
+
+      await service.findByStore(1, {
+        path: 'stores/1/products',
+        filter: {
+          storeId: '$eq:999',
+          store_id: '$eq:999',
+          categoryId: '$eq:5',
+          inStock: '$eq:false',
+        },
+      });
+
+      expect(storeQb.andWhere).toHaveBeenCalledWith('product.stock = 0');
+      expect(paginate).toHaveBeenCalledWith(
+        expect.objectContaining({
+          filter: {
+            category_id: '$eq:5',
+          },
+        }),
+        storeQb,
+        PRODUCT_PAGINATION_CONFIG,
       );
     });
 
@@ -970,6 +1158,30 @@ describe('ProductsService', () => {
 
       expect(updated.image_id).toBe(50);
       expect(uploadRepo.findOne).not.toHaveBeenCalled();
+    });
+
+    it('should short-circuit without re-validating upload when updating with the same imageId and reject invalid imageId', async () => {
+      (storeRepo.findOne as jest.Mock).mockResolvedValue(ownerStore);
+      (productRepo.findOne as jest.Mock).mockResolvedValue({
+        ...existingProduct,
+        image_id: 50,
+      });
+
+      const updated = await service.update(1, 100, merchantOwner, {
+        imageId: 50,
+      });
+
+      expect(updated.image_id).toBe(50);
+      expect(uploadRepo.findOne).not.toHaveBeenCalled();
+
+      await expect(
+        service.update(1, 100, merchantOwner, { imageId: 0 }),
+      ).rejects.toThrow(BadRequestException);
+      await expect(
+        service.update(1, 100, merchantOwner, {
+          imageId: '50' as unknown as number,
+        }),
+      ).rejects.toThrow(BadRequestException);
     });
 
     it('should still enforce store and product ownership even when a valid owned imageId is supplied', async () => {

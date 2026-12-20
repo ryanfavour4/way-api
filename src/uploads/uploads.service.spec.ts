@@ -8,6 +8,7 @@ import { getRepositoryToken } from '@nestjs/typeorm';
 import { Upload } from './entities/upload.entity';
 import { Store } from 'src/stores/entities/store.entity';
 import { User, UserRole } from 'src/users/entities/users.entity';
+import { Product } from 'src/products/entities/product.entity';
 import { ForbiddenException, ConflictException } from '@nestjs/common';
 import { Repository } from 'typeorm';
 import { LocalStorageEngine } from './local-storage.engine';
@@ -17,6 +18,7 @@ describe('UploadsService - Ownership & Deletion Security', () => {
   let uploadRepo: jest.Mocked<Partial<Repository<Upload>>>;
   let storeRepo: jest.Mocked<Partial<Repository<Store>>>;
   let userRepo: jest.Mocked<Partial<Repository<User>>>;
+  let productRepo: jest.Mocked<Partial<Repository<Product>>>;
 
   const mockUpload: Upload = {
     id: 50,
@@ -80,6 +82,9 @@ describe('UploadsService - Ownership & Deletion Security', () => {
       count: jest.fn(),
       update: jest.fn(),
     };
+    productRepo = {
+      count: jest.fn().mockResolvedValue(0),
+    };
 
     // Mock file save and deletion
     jest.spyOn(LocalStorageEngine, 'saveFile').mockResolvedValue('/public/uploads/user-profile/saved.jpg');
@@ -99,6 +104,10 @@ describe('UploadsService - Ownership & Deletion Security', () => {
         {
           provide: getRepositoryToken(User),
           useValue: userRepo,
+        },
+        {
+          provide: getRepositoryToken(Product),
+          useValue: productRepo,
         },
       ],
     }).compile();
@@ -205,6 +214,23 @@ describe('UploadsService - Ownership & Deletion Security', () => {
         ConflictException,
       );
 
+      expect(uploadRepo.remove).not.toHaveBeenCalled();
+    });
+
+    it('should throw ConflictException if the upload is referenced by any product image_id without deleting file or record', async () => {
+      (uploadRepo.findOneBy as jest.Mock).mockResolvedValue(unassignedUpload);
+      (userRepo.count as jest.Mock).mockResolvedValue(0);
+      (storeRepo.count as jest.Mock).mockResolvedValue(0);
+      (productRepo.count as jest.Mock).mockResolvedValue(2);
+
+      await expect(service.remove(60, merchantUser)).rejects.toThrow(
+        ConflictException,
+      );
+
+      expect(productRepo.count).toHaveBeenCalledWith({
+        where: { image_id: unassignedUpload.id },
+      });
+      expect(LocalStorageEngine.deleteFile).not.toHaveBeenCalled();
       expect(uploadRepo.remove).not.toHaveBeenCalled();
     });
 

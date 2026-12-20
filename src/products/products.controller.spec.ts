@@ -78,6 +78,48 @@ describe('ProductsController', () => {
       expect(await controller.findByStore(3, storeQuery)).toEqual(paginated);
       expect(service.findByStore).toHaveBeenCalledWith(3, storeQuery);
     });
+
+    it('should forward plain query filter aliases into PaginateQuery.filter without overriding explicit filter params', async () => {
+      const paginated = {
+        data: [],
+        meta: { itemsPerPage: 20, totalItems: 0, currentPage: 1, totalPages: 0 },
+        links: { current: 'http://localhost/products' },
+      };
+      (service.findAll as jest.Mock).mockResolvedValue(paginated);
+      (service.findByStore as jest.Mock).mockResolvedValue(paginated);
+
+      await controller.findAll(
+        { path: 'products', filter: { categoryId: '$eq:9' } },
+        '1',
+        '5',
+        'true',
+        'true',
+      );
+      expect(service.findAll).toHaveBeenCalledWith({
+        path: 'products',
+        filter: {
+          categoryId: '$eq:9',
+          storeId: '1',
+          isAvailable: 'true',
+          inStock: 'true',
+        },
+      });
+
+      await controller.findByStore(
+        3,
+        { path: 'stores/3/products' },
+        '5',
+        undefined,
+        'false',
+      );
+      expect(service.findByStore).toHaveBeenCalledWith(3, {
+        path: 'stores/3/products',
+        filter: {
+          categoryId: '5',
+          inStock: 'false',
+        },
+      });
+    });
   });
 
   describe('Protected Endpoints - Guards & Roles', () => {

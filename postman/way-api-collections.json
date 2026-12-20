@@ -16,7 +16,7 @@
             "header": [],
             "body": {
               "mode": "raw",
-              "raw": "{\r\n    \"fullname\": \"Ryan Favour Chukwuka\",\r\n    \"email\": \"ryanfave022@gmail.com\",\r\n    \"password\": \"ryanfave022@gmail.com\"\r\n}",
+              "raw": "{\r\n    \"fullname\": \"Ryan Favour Chukwuka\",\r\n    \"email\": \"ryanfave022@gmail.com\",\r\n    \"password\": \"ryanfave022@gmail.com\",\r\n    \"role\": \"merchant\"\r\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -34,7 +34,8 @@
                 "auth",
                 "register"
               ]
-            }
+            },
+            "description": "For the user role use the values of the enum  \n\n\nexport enum UserRole {\n  USER = 'user',\n  MERCHANT = 'merchant',\n  ADMIN = 'admin',\n  ADMIN_STAFF = 'admin_staff',\n}\n"
           },
           "response": []
         },
@@ -337,6 +338,243 @@
                 "api",
                 "v1",
                 "stores"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Products 🧴",
+      "item": [
+        {
+          "name": "Get all products by store id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/stores/:storeId/products",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores",
+                ":storeId",
+                "products"
+              ],
+              "variable": [
+                {
+                  "key": "storeId",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get product by id",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/products/:id",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/products?inStock=4&isAvailable=true&categoryId=1",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "inStock",
+                  "value": "4"
+                },
+                {
+                  "key": "isAvailable",
+                  "value": "true"
+                },
+                {
+                  "key": "categoryId",
+                  "value": "1"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create store",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Matrix Electronics & Gadgets\",\r\n  \"legal_name\": \"Matrix Tech Solutions Ltd\",\r\n  \"rc_number\": \"RC-1849204\",\r\n  \"tax_id\": \"TIN-29481029-0001\",\r\n  \"description\": \"Premier retail store for laptops, smartphones, computing accessories, and audio gear.\",\r\n  \"contact_email\": \"sales@matrixtech.ng\",\r\n  \"primary_phone\": \"+2348031234567\",\r\n  \"secondary_phone\": \"+2348029876543\",\r\n  \"website_url\": \"https://matrixtech.ng\",\r\n  \"logo_id\": 12,\r\n  \"storefront_image_id\": 45,\r\n  \"address_line\": \"12 Otigba Street, Computer Village\",\r\n  \"unit_suite\": \"Suite 4B\",\r\n  \"landmark\": \"Opposite Medical Road Roundabout\",\r\n  \"city\": \"Ikeja\",\r\n  \"state\": \"Lagos\",\r\n  \"country\": \"Nigeria\",\r\n  \"postal_code\": \"100271\",\r\n  \"latitude\": 6.5925,\r\n  \"longitude\": 3.3422,\r\n  \"store_type\": \"RETAIL\",\r\n  \"verification_notes\": \"nothing\",\r\n  \"primary_category_id\": 1,\r\n  \"secondary_category_id\": 2,\r\n  \"tertiary_category_id\": 3\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/stores",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Delete product by id",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/stores/:storeId/products/:productId",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores",
+                ":storeId",
+                "products",
+                ":productId"
+              ],
+              "variable": [
+                {
+                  "key": "storeId",
+                  "value": ""
+                },
+                {
+                  "key": "productId",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Edit product by id",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Samsung Galaxy A55\",\r\n  \"description\": \"Samsung Galaxy A55 5G, 128GB storage, 8GB RAM.\",\r\n  \"price\": \"450000.00\",\r\n  \"stock\": 15,\r\n  \"categoryId\": 3,\r\n  \"imageId\": 12,\r\n  \"isAvailable\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/stores/:storeId/products/:productId",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores",
+                ":storeId",
+                "products",
+                ":productId"
+              ],
+              "variable": [
+                {
+                  "key": "storeId",
+                  "value": ""
+                },
+                {
+                  "key": "productId",
+                  "value": ""
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Create product",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\r\n  \"name\": \"Samsung Galaxy A55\",\r\n  \"description\": \"Samsung Galaxy A55 5G, 128GB storage, 8GB RAM.\",\r\n  \"price\": \"450000.00\",\r\n  \"stock\": 15,\r\n  \"categoryId\": 3,\r\n  \"imageId\": 12,\r\n  \"isAvailable\": true\r\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{SERVER_BASEURL}}/api/v1/stores/:storeId/products",
+              "host": [
+                "{{SERVER_BASEURL}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "stores",
+                ":storeId",
+                "products"
+              ],
+              "variable": [
+                {
+                  "key": "storeId",
+                  "value": ""
+                }
               ]
             }
           },

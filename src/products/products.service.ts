@@ -530,6 +530,58 @@ export class ProductsService {
     return this.executePaginate(query, qb);
   }
 
+  private validatePositiveIntFilterValue(
+    rawValue: unknown,
+    fieldName: string,
+  ): void {
+    const validateSinglePositiveInt = (val: unknown): boolean => {
+      if (typeof val === 'number') {
+        return Number.isSafeInteger(val) && val >= 1;
+      }
+      if (typeof val !== 'string') {
+        return false;
+      }
+      const trimmed = val.trim();
+      if (!/^\d+$/.test(trimmed)) {
+        return false;
+      }
+      const parsed = Number(trimmed);
+      return Number.isSafeInteger(parsed) && parsed >= 1;
+    };
+
+    const validateToken = (token: unknown): boolean => {
+      if (typeof token === 'number') {
+        return validateSinglePositiveInt(token);
+      }
+      if (typeof token !== 'string') {
+        return false;
+      }
+      const trimmed = token.trim();
+      if (!trimmed) {
+        return false;
+      }
+      if (trimmed.startsWith('$in:')) {
+        const list = trimmed.slice(4).split(',');
+        return (
+          list.length > 0 &&
+          list.every((item) => validateSinglePositiveInt(item))
+        );
+      }
+      if (trimmed.startsWith('$eq:')) {
+        return validateSinglePositiveInt(trimmed.slice(4));
+      }
+      return validateSinglePositiveInt(trimmed);
+    };
+
+    const valid = Array.isArray(rawValue)
+      ? rawValue.length > 0 && rawValue.every((item) => validateToken(item))
+      : validateToken(rawValue);
+
+    if (!valid) {
+      throw new BadRequestException(`${fieldName} must be a positive integer`);
+    }
+  }
+
   private async executePaginate(
     query: PaginateQuery,
     qb: SelectQueryBuilder<Product>,
@@ -550,24 +602,44 @@ export class ProductsService {
       normalizedQuery.search = String(raw.search).trim();
     }
 
-    // Category filter mapping
+    // Category filter mapping & validation
     if (normalizedFilter.categoryId !== undefined) {
+      this.validatePositiveIntFilterValue(
+        normalizedFilter.categoryId,
+        'categoryId',
+      );
       normalizedFilter.category_id = normalizedFilter.categoryId;
       delete normalizedFilter.categoryId;
+    } else if (normalizedFilter.category_id !== undefined) {
+      this.validatePositiveIntFilterValue(
+        normalizedFilter.category_id,
+        'categoryId',
+      );
     } else if (raw.categoryId !== undefined) {
+      this.validatePositiveIntFilterValue(raw.categoryId, 'categoryId');
       // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions
       normalizedFilter.category_id = `$eq:${raw.categoryId}`;
     }
 
-    // Store filter mapping
+    // Store filter mapping & validation
     if (scopedStoreId !== undefined) {
       delete normalizedFilter.store_id;
       delete normalizedFilter.storeId;
     } else {
       if (normalizedFilter.storeId !== undefined) {
+        this.validatePositiveIntFilterValue(
+          normalizedFilter.storeId,
+          'storeId',
+        );
         normalizedFilter.store_id = normalizedFilter.storeId;
         delete normalizedFilter.storeId;
+      } else if (normalizedFilter.store_id !== undefined) {
+        this.validatePositiveIntFilterValue(
+          normalizedFilter.store_id,
+          'storeId',
+        );
       } else if (raw.storeId !== undefined) {
+        this.validatePositiveIntFilterValue(raw.storeId, 'storeId');
         // eslint-disable-next-line @typescript-eslint/no-base-to-string, @typescript-eslint/restrict-template-expressions
         normalizedFilter.store_id = `$eq:${raw.storeId}`;
       }
@@ -584,6 +656,9 @@ export class ProductsService {
       qb.andWhere('product.isAvailable = :filterAvailable', {
         filterAvailable: false,
       });
+    }
+    if (normalizedFilter.isAvailable !== undefined) {
+      delete normalizedFilter.isAvailable;
     }
 
     // inStock handling

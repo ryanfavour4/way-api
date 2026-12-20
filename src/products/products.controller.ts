@@ -7,6 +7,7 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
@@ -23,6 +24,28 @@ import { User, UserRole } from 'src/users/entities/users.entity';
 @Controller()
 export class ProductsController {
   constructor(private readonly productsService: ProductsService) {}
+
+  private mergeQueryFilterAliases(
+    query: PaginateQuery,
+    aliases: Record<string, string | undefined>,
+  ): PaginateQuery {
+    const entries = Object.entries(aliases).filter(
+      ([, value]) => value !== undefined && value !== '',
+    ) as [string, string][];
+
+    if (entries.length === 0) {
+      return query;
+    }
+
+    const filter = { ...(query.filter ?? {}) };
+    for (const [key, value] of entries) {
+      if (filter[key] === undefined) {
+        filter[key] = value;
+      }
+    }
+
+    return { ...query, filter };
+  }
 
   /**
    * Merchant / Admin: Create a product in a store
@@ -71,8 +94,21 @@ export class ProductsController {
    * Public: Browse all available products from active stores with filters & pagination
    */
   @Get('products')
-  async findAll(@Paginate() query: PaginateQuery): Promise<Paginated<Product>> {
-    return this.productsService.findAll(query);
+  async findAll(
+    @Paginate() query: PaginateQuery,
+    @Query('storeId') storeId?: string,
+    @Query('categoryId') categoryId?: string,
+    @Query('isAvailable') isAvailable?: string,
+    @Query('inStock') inStock?: string,
+  ): Promise<Paginated<Product>> {
+    return this.productsService.findAll(
+      this.mergeQueryFilterAliases(query, {
+        storeId,
+        categoryId,
+        isAvailable,
+        inStock,
+      }),
+    );
   }
 
   /**
@@ -90,7 +126,17 @@ export class ProductsController {
   async findByStore(
     @Param('storeId', ParseIntPipe) storeId: number,
     @Paginate() query: PaginateQuery,
+    @Query('categoryId') categoryId?: string,
+    @Query('isAvailable') isAvailable?: string,
+    @Query('inStock') inStock?: string,
   ): Promise<Paginated<Product>> {
-    return this.productsService.findByStore(storeId, query);
+    return this.productsService.findByStore(
+      storeId,
+      this.mergeQueryFilterAliases(query, {
+        categoryId,
+        isAvailable,
+        inStock,
+      }),
+    );
   }
 }

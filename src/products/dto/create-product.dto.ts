@@ -13,9 +13,7 @@ import {
 } from 'class-validator';
 
 @ValidatorConstraint({ name: 'isValidProductPrice', async: false })
-export class IsValidProductPriceConstraint
-  implements ValidatorConstraintInterface
-{
+export class IsValidProductPriceConstraint implements ValidatorConstraintInterface {
   validate(value: unknown): boolean {
     if (typeof value !== 'string' && typeof value !== 'number') {
       return false;

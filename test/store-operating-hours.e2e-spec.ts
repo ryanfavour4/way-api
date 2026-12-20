@@ -1,5 +1,5 @@
 // Set test database BEFORE importing modules
-process.env.DB_NAME = 'rf_way_test';
+process.env.DB_NAME = 'rf_test_way';
 process.env.DB_SYNCHRONIZE = 'false';
 
 // Mock ESM uuid for Jest CommonJS test runner
