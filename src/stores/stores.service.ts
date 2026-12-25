@@ -68,10 +68,7 @@ export class StoresService {
 
     // 2. Cross-merchant store check: cannot hijack another merchant's store asset
     const otherStore = await this.storeRepository.findOne({
-      where: [
-        { logo_id: uploadId },
-        { storefront_image_id: uploadId },
-      ],
+      where: [{ logo_id: uploadId }, { storefront_image_id: uploadId }],
     });
     if (otherStore && otherStore.merchant_id !== currentUser.id) {
       throw new ForbiddenException(
@@ -103,10 +100,7 @@ export class StoresService {
   /**
    * Create a new Store linked to the authenticated merchant
    */
-  async create(
-    userOrId: User | number,
-    dto: CreateStoreDto,
-  ): Promise<Store> {
+  async create(userOrId: User | number, dto: CreateStoreDto): Promise<Store> {
     let merchantId: number;
     let currentUser: User | null = null;
 
@@ -244,15 +238,25 @@ export class StoresService {
     // Protect administrative and metric fields from being modified by ordinary merchants
     const safeDto = { ...dto };
     if (currentUser.role !== UserRole.ADMIN) {
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).merchant_id;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).verification_status;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).verification_notes;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).verified_at;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).verified_by_user_id;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).has_verified_badge;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).verified_badge_expires_at;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).rating_avg;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).review_count;
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       delete (safeDto as any).footfall_count;
     }
 
@@ -260,6 +264,7 @@ export class StoresService {
     if (safeDto.logo_id !== undefined) {
       if (safeDto.logo_id === null) {
         store.logo_id = undefined;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         delete (safeDto as any).logo_id;
       } else if (safeDto.logo_id !== store.logo_id) {
         await this.validateStoreImageAsset(
@@ -275,6 +280,7 @@ export class StoresService {
     if (safeDto.storefront_image_id !== undefined) {
       if (safeDto.storefront_image_id === null) {
         store.storefront_image_id = undefined;
+        // eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
         delete (safeDto as any).storefront_image_id;
       } else if (safeDto.storefront_image_id !== store.storefront_image_id) {
         await this.validateStoreImageAsset(
@@ -324,10 +330,7 @@ export class StoresService {
   /**
    * Soft Delete Store
    */
-  async remove(
-    id: number,
-    currentUser: User,
-  ): Promise<{ message: string }> {
+  async remove(id: number, currentUser: User): Promise<{ message: string }> {
     const store = await this.findOne(id);
 
     // Ownership check: only the owning merchant or an ADMIN can delete the store
